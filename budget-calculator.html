@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Budget">
+    <meta name="theme-color" content="#0a0a0a">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%230a0a0a' width='180' height='180'/><text x='50%' y='50%' font-size='80' font-weight='bold' fill='%2310b981' text-anchor='middle' dominant-baseline='middle' font-family='system-ui'>$</text></svg>">
+    <title>Budget Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #2a2a2a;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --accent: #10b981;
+            --accent-dark: #059669;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --border: #333333;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            overflow: hidden;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            padding-top: max(env(safe-area-inset-top), 12px);
+            padding-bottom: max(env(safe-area-inset-bottom), 12px);
+            padding-left: max(env(safe-area-inset-left), 12px);
+            padding-right: max(env(safe-area-inset-right), 12px);
+        }
+
+        main {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .header-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .header-btn:active {
+            background: var(--bg-tertiary);
+            transform: scale(0.95);
+        }
+
+        /* Pay Period Card */
+        .pay-period-card {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 24px;
+            animation: slideInUp 0.4s ease-out;
+        }
+
+        .pay-period-header {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .pay-period-dates {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pay-period-nav {
+            display: flex;
+            gap: 8px;
+        }
+
+        .period-btn {
+            background: var(--bg-tertiary);
+            border: none;
+            color: var(--text-primary);
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .period-btn:active {
+            background: var(--accent);
+            color: var(--bg-primary);
+        }
+
+        .pay-period-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+        }
+
+        .stat-box {
+            background: var(--bg-primary);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+            word-break: break-word;
+        }
+
+        .stat-value.income {
+            color: var(--accent);
+        }
+
+        .stat-value.expense {
+            color: var(--warning);
+        }
+
+        .stat-value.balance {
+            color: var(--text-primary);
+        }
+
+        /* Bills Section */
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 24px 0 12px 0;
+        }
+
+        .bills-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .bill-item {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+            animation: slideInUp 0.3s ease-out;
+        }
+
+        .bill-item.paid {
+            opacity: 0.6;
+            border-color: var(--accent);
+        }
+
+        .bill-item:active {
+            background: var(--bg-tertiary);
+            transform: scale(0.98);
+        }
+
+        .bill-info {
+            flex: 1;
+        }
+
+        .bill-name {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .bill-due {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .bill-due.overdue {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        .bill-due.warning {
+            color: var(--warning);
+            font-weight: 600;
+        }
+
+        .bill-amount {
+            font-size: 16px;
+            font-weight: 700;
+            margin-right: 12px;
+        }
+
+        .bill-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .bill-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 6px;
+            font-size: 18px;
+            transition: color 0.2s;
+        }
+
+        .bill-btn:active {
+            color: var(--accent);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 32px 16px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            padding: 12px;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: flex-end;
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border-radius: 16px 16px 0 0;
+            padding: 24px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            border: 1px solid var(--border);
+        }
+
+        .modal-header {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 6px;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 15px;
+            font-family: inherit;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: var(--bg-primary);
+        }
+
+        .btn-primary:active {
+            background: var(--accent-dark);
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:active {
+            background: var(--border);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            margin-top: 8px;
+        }
+
+        .btn-danger:active {
+            opacity: 0.8;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-group .btn {
+            flex: 1;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab {
+            padding: 12px 16px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        /* Summary */
+        .summary-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .summary-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .summary-value {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        /* Animations */
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* Utility */
+        .hidden {
+            display: none !important;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-tertiary);
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="header">
+            <h1>Budget</h1>
+            <button class="header-btn" onclick="openAddBillModal()">+ Bill</button>
+        </div>
+
+        <!-- Pay Period Card -->
+        <div class="pay-period-card">
+            <div class="pay-period-header">Current Pay Period</div>
+            <div class="pay-period-dates">
+                <span id="periodDates">Set pay date</span>
+                <div class="pay-period-nav">
+                    <button class="period-btn" onclick="previousPeriod()">←</button>
+                    <button class="period-btn" onclick="nextPeriod()">→</button>
+                </div>
+            </div>
+            <div class="pay-period-stats">
+                <div class="stat-box">
+                    <div class="stat-label">Income</div>
+                    <div class="stat-value income" id="incomeValue">$0.00</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Bills</div>
+                    <div class="stat-value expense" id="expenseValue">$0.00</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Balance</div>
+                    <div class="stat-value balance" id="balanceValue">$0.00</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('bills')">Bills</button>
+            <button class="tab" onclick="switchTab('summary')">Summary</button>
+            <button class="tab" onclick="switchTab('settings')">Settings</button>
+        </div>
+
+        <!-- Bills Tab -->
+        <div id="billsTab" class="tab-content">
+            <div id="billsList" class="bills-container"></div>
+        </div>
+
+        <!-- Summary Tab -->
+        <div id="summaryTab" class="tab-content hidden">
+            <div id="summaryContent"></div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="settingsTab" class="tab-content hidden">
+            <div class="form-group">
+                <label class="form-label">First Pay Date</label>
+                <input type="date" id="firstPayDate" class="form-input" onchange="updateFirstPayDate()">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Fortnightly Pay Amount (AUD)</label>
+                <input type="number" id="payAmount" class="form-input" step="0.01" placeholder="0.00" onchange="updatePayAmount()">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Days Before Reminder</label>
+                <select id="reminderDays" class="form-select" onchange="updateReminderDays()">
+                    <option value="1">1 day</option>
+                    <option value="3" selected>3 days</option>
+                    <option value="7">1 week</option>
+                    <option value="14">2 weeks</option>
+                </select>
+            </div>
+            <button class="btn btn-danger" onclick="resetAllData()">Reset All Data</button>
+        </div>
+    </main>
+
+    <!-- Add/Edit Bill Modal -->
+    <div id="billModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="modalTitle">Add Bill</span>
+                <button class="close-btn" onclick="closeBillModal()">✕</button>
+            </div>
+            <form onsubmit="saveBill(event)">
+                <div class="form-group">
+                    <label class="form-label">Bill Name</label>
+                    <input type="text" id="billName" class="form-input" placeholder="e.g., Rent, Electricity" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Amount (AUD)</label>
+                    <input type="number" id="billAmount" class="form-input" step="0.01" placeholder="0.00" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Due Date (Day of Month)</label>
+                    <input type="number" id="billDueDate" class="form-input" min="1" max="31" placeholder="e.g., 15" required>
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-secondary" onclick="closeBillModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Bill</button>
+                </div>
+                <button type="button" id="deleteBillBtn" class="btn btn-danger hidden" onclick="deleteBill()">Delete Bill</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // App State
+        const APP_STATE = {
+            firstPayDate: null,
+            payAmount: 0,
+            reminderDays: 3,
+            bills: [],
+            currentPeriodOffset: 0,
+            editingBillId: null
+        };
+
+        // Initialize App
+        function initApp() {
+            loadState();
+            if (!APP_STATE.firstPayDate) {
+                showSetupPrompt();
+            } else {
+                render();
+                checkReminders();
+            }
+        }
+
+        // Setup Prompt
+        function showSetupPrompt() {
+            const today = new Date().toISOString().split('T')[0];
+            const date = prompt('Enter your first pay date (YYYY-MM-DD):', today);
+            if (date) {
+                APP_STATE.firstPayDate = date;
+                const amount = prompt('Enter your fortnightly pay amount (AUD):', '0');
+                if (amount) {
+                    APP_STATE.payAmount = parseFloat(amount) || 0;
+                    saveState();
+                    render();
+                }
+            }
+        }
+
+        // State Management
+        function saveState() {
+            localStorage.setItem('budgetAppState', JSON.stringify(APP_STATE));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('budgetAppState');
+            if (saved) {
+                Object.assign(APP_STATE, JSON.parse(saved));
+            }
+        }
+
+        // Date Functions
+        function getPeriodStartDate(offset = 0) {
+            const date = new Date(APP_STATE.firstPayDate);
+            date.setDate(date.getDate() + offset * 14);
+            return date;
+        }
+
+        function getPeriodEndDate(offset = 0) {
+            const date = getPeriodStartDate(offset);
+            date.setDate(date.getDate() + 13);
+            return date;
+        }
+
+        function formatDate(date) {
+            return date.toLocaleDateString('en-AU', { day: 'short', month: 'short' });
+        }
+
+        function getBillsDueInPeriod(offset = 0) {
+            const start = getPeriodStartDate(offset);
+            const end = getPeriodEndDate(offset);
+            
+            return APP_STATE.bills.filter(bill => {
+                // Check each month in the period
+                let current = new Date(start);
+                while (current <= end) {
+                    const dueDateInMonth = new Date(current.getFullYear(), current.getMonth(), bill.dueDate);
+                    if (dueDateInMonth >= start && dueDateInMonth <= end) {
+                        return true;
+                    }
+                    current.setMonth(current.getMonth() + 1);
+                }
+                return false;
+            });
+        }
+
+        function getDaysUntilBill(bill) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            const dueDate = new Date(today.getFullYear(), today.getMonth(), bill.dueDate);
+            if (dueDate < today) {
+                dueDate.setMonth(dueDate.getMonth() + 1);
+            }
+            
+            const diff = Math.ceil((dueDate - today) / (1000 * 60 * 60 * 24));
+            return diff;
+        }
+
+        // Bill Management
+        function openAddBillModal() {
+            APP_STATE.editingBillId = null;
+            document.getElementById('modalTitle').textContent = 'Add Bill';
+            document.getElementById('billName').value = '';
+            document.getElementById('billAmount').value = '';
+            document.getElementById('billDueDate').value = '';
+            document.getElementById('deleteBillBtn').classList.add('hidden');
+            document.getElementById('billModal').classList.add('active');
+        }
+
+        function openEditBillModal(billId) {
+            const bill = APP_STATE.bills.find(b => b.id === billId);
+            if (!bill) return;
+
+            APP_STATE.editingBillId = billId;
+            document.getElementById('modalTitle').textContent = 'Edit Bill';
+            document.getElementById('billName').value = bill.name;
+            document.getElementById('billAmount').value = bill.amount;
+            document.getElementById('billDueDate').value = bill.dueDate;
+            document.getElementById('deleteBillBtn').classList.remove('hidden');
+            document.getElementById('billModal').classList.add('active');
+        }
+
+        function closeBillModal() {
+            document.getElementById('billModal').classList.remove('active');
+        }
+
+        function saveBill(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('billName').value;
+            const amount = parseFloat(document.getElementById('billAmount').value);
+            const dueDate = parseInt(document.getElementById('billDueDate').value);
+
+            if (APP_STATE.editingBillId) {
+                const bill = APP_STATE.bills.find(b => b.id === APP_STATE.editingBillId);
+                bill.name = name;
+                bill.amount = amount;
+                bill.dueDate = dueDate;
+            } else {
+                APP_STATE.bills.push({
+                    id: Date.now(),
+                    name,
+                    amount,
+                    dueDate,
+                    paid: false,
+                    paidDate: null
+                });
+            }
+
+            saveState();
+            closeBillModal();
+            render();
+        }
+
+        function deleteBill() {
+            if (confirm('Delete this bill?')) {
+                APP_STATE.bills = APP_STATE.bills.filter(b => b.id !== APP_STATE.editingBillId);
+                saveState();
+                closeBillModal();
+                render();
+            }
+        }
+
+        function toggleBillPaid(billId) {
+            const bill = APP_STATE.bills.find(b => b.id === billId);
+            if (bill) {
+                bill.paid = !bill.paid;
+                bill.paidDate = bill.paid ? new Date().toISOString() : null;
+                saveState();
+                render();
+            }
+        }
+
+        // Reminders
+        function checkReminders() {
+            APP_STATE.bills.forEach(bill => {
+                const daysUntil = getDaysUntilBill(bill);
+                if (daysUntil === APP_STATE.reminderDays && 'Notification' in window && Notification.permission === 'granted') {
+                    new Notification(`Bill Reminder`, {
+                        body: `${bill.name} is due in ${APP_STATE.reminderDays} days: $${bill.amount.toFixed(2)}`,
+                        icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect fill="%230a0a0a" width="180" height="180"/><text x="50%" y="50%" font-size="80" font-weight="bold" fill="%2310b981" text-anchor="middle" dominant-baseline="middle" font-family="system-ui">$</text></svg>'
+                    });
+                }
+            });
+        }
+
+        // Tab Management
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(tab + 'Tab').classList.remove('hidden');
+            event.target.classList.add('active');
+
+            if (tab === 'summary') {
+                renderSummary();
+            }
+        }
+
+        // Period Navigation
+        function previousPeriod() {
+            APP_STATE.currentPeriodOffset--;
+            render();
+        }
+
+        function nextPeriod() {
+            APP_STATE.currentPeriodOffset++;
+            render();
+        }
+
+        // Settings
+        function updateFirstPayDate() {
+            APP_STATE.firstPayDate = document.getElementById('firstPayDate').value;
+            APP_STATE.currentPeriodOffset = 0;
+            saveState();
+            render();
+        }
+
+        function updatePayAmount() {
+            APP_STATE.payAmount = parseFloat(document.getElementById('payAmount').value) || 0;
+            saveState();
+            render();
+        }
+
+        function updateReminderDays() {
+            APP_STATE.reminderDays = parseInt(document.getElementById('reminderDays').value);
+            saveState();
+        }
+
+        function resetAllData() {
+            if (confirm('Delete all bills and reset settings? This cannot be undone.')) {
+                APP_STATE.bills = [];
+                APP_STATE.firstPayDate = null;
+                APP_STATE.payAmount = 0;
+                APP_STATE.currentPeriodOffset = 0;
+                saveState();
+                showSetupPrompt();
+            }
+        }
+
+        // Rendering
+        function render() {
+            renderPayPeriod();
+            renderBills();
+            renderSettings();
+            saveState();
+        }
+
+        function renderPayPeriod() {
+            const start = getPeriodStartDate(APP_STATE.currentPeriodOffset);
+            const end = getPeriodEndDate(APP_STATE.currentPeriodOffset);
+            
+            document.getElementById('periodDates').textContent = 
+                `${formatDate(start)} - ${formatDate(end)}`;
+
+            const billsDue = getBillsDueInPeriod(APP_STATE.currentPeriodOffset);
+            const totalExpense = billsDue.reduce((sum, bill) => sum + bill.amount, 0);
+            const balance = APP_STATE.payAmount - totalExpense;
+
+            document.getElementById('incomeValue').textContent = `$${APP_STATE.payAmount.toFixed(2)}`;
+            document.getElementById('expenseValue').textContent = `$${totalExpense.toFixed(2)}`;
+            document.getElementById('balanceValue').textContent = `$${balance.toFixed(2)}`;
+            
+            if (balance < 0) {
+                document.getElementById('balanceValue').style.color = 'var(--danger)';
+            } else if (balance < APP_STATE.payAmount * 0.2) {
+                document.getElementById('balanceValue').style.color = 'var(--warning)';
+            } else {
+                document.getElementById('balanceValue').style.color = 'var(--text-primary)';
+            }
+        }
+
+        function renderBills() {
+            const billsDue = getBillsDueInPeriod(APP_STATE.currentPeriodOffset);
+            const container = document.getElementById('billsList');
+
+            if (billsDue.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">✓</div>
+                        <p>No bills due this period</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = billsDue.map(bill => {
+                const daysUntil = getDaysUntilBill(bill);
+                let dueDateStatus = '';
+                
+                if (daysUntil < 0) {
+                    dueDateStatus = 'overdue';
+                } else if (daysUntil <= 3) {
+                    dueDateStatus = 'warning';
+                }
+
+                return `
+                    <div class="bill-item ${bill.paid ? 'paid' : ''}">
+                        <div class="bill-info">
+                            <div class="bill-name">${bill.name}</div>
+                            <div class="bill-due ${dueDateStatus}">
+                                Due: ${new Date(new Date().getFullYear(), new Date().getMonth(), bill.dueDate).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}
+                                ${daysUntil < 0 ? '(Overdue)' : daysUntil === 0 ? '(Today)' : `(${daysUntil}d)`}
+                            </div>
+                        </div>
+                        <div class="bill-amount">$${bill.amount.toFixed(2)}</div>
+                        <div class="bill-actions">
+                            <button class="bill-btn" onclick="toggleBillPaid(${bill.id})" title="Mark as paid">${bill.paid ? '✓' : '○'}</button>
+                            <button class="bill-btn" onclick="openEditBillModal(${bill.id})" title="Edit">✎</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderSettings() {
+            document.getElementById('firstPayDate').value = APP_STATE.firstPayDate || '';
+            document.getElementById('payAmount').value = APP_STATE.payAmount || '';
+            document.getElementById('reminderDays').value = APP_STATE.reminderDays;
+        }
+
+        function renderSummary() {
+            const allBills = APP_STATE.bills;
+            const monthlyAverage = allBills.reduce((sum, bill) => sum + bill.amount, 0) / 2; // Fortnightly to monthly
+            const yearlyTotal = monthlyAverage * 12;
+
+            let html = `
+                <div class="summary-card">
+                    <div class="summary-label">Monthly Average (AUD)</div>
+                    <div class="summary-value">$${monthlyAverage.toFixed(2)}</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Yearly Estimate (AUD)</div>
+                    <div class="summary-value">$${yearlyTotal.toFixed(2)}</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Total Bills per Fortnight</div>
+                    <div class="summary-value">${allBills.length}</div>
+                </div>
+            `;
+
+            if (allBills.length > 0) {
+                const billsSummary = allBills.map(bill => 
+                    `<div class="summary-card">
+                        <div class="summary-label">${bill.name}</div>
+                        <div class="summary-value">$${bill.amount.toFixed(2)} (Day ${bill.dueDate})</div>
+                    </div>`
+                ).join('');
+                html += billsSummary;
+            }
+
+            document.getElementById('summaryContent').innerHTML = html;
+        }
+
+        // Request notification permission
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+
+        // Initialize
+        window.addEventListener('load', initApp);
+    </script>
+</body>
+</html>
